@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical Insights by A. Bennouna — ASVS</title>
+<script src="js/theme-init.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<link rel="icon" type="image/svg+xml"
+  href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23E3000F'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Arial,sans-serif' font-size='20' font-weight='900' font-style='italic' fill='%23ffffff'%3EA%3C/text%3E%3C/svg%3E">
+
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/syntheses.css">
+<link rel="stylesheet" href="css/carte-chargement.css">
+<link rel="stylesheet" href="css/theme-impression.css">
+</head>
+
+<body>
+
+<div class="login-wrap" id="loginScreen">
+  <div class="login-card">
+    <svg class="login-logo" viewBox="0 0 240 90" xmlns="http://www.w3.org/2000/svg">
+      <text x="120" y="50" text-anchor="middle" font-family="'Inter','Segoe UI',Arial,sans-serif" font-size="56" font-weight="900" fill="#E3000F" font-style="italic" letter-spacing="-2">ASVS</text>
+      <text x="120" y="75" text-anchor="middle" font-family="'Inter','Segoe UI',Arial,sans-serif" font-size="14" font-weight="bold" fill="#E3000F" letter-spacing="0.5">Technical Insights by A. Bennouna</text>
+    </svg>
+    <h2 id="loginTitle">Connexion</h2>
+    <p id="loginSubtitle">Veuillez saisir votre mot de passe pour accéder à l'application</p>
+    <input type="password" id="loginPass" placeholder="Mot de passe" autocomplete="current-password">
+    <button id="loginBtn" onclick="doLogin()">Se connecter</button>
+    <div id="loginError"></div>
+	<div style="margin-top:15px;">
+      <a href="#" id="forgotPassLink" onclick="forgotPassword(); return false;" style="font-size:12px; color:var(--muted); text-decoration:underline; display:none;">Mot de passe oublié ?</a>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="appContainer">
+  <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+    <div class="brand">
+      <svg class="logo-asvs" viewBox="0 0 240 90" xmlns="http://www.w3.org/2000/svg">
+        <text x="120" y="50" text-anchor="middle" font-family="'Inter','Segoe UI',Arial,sans-serif" font-size="56" font-weight="900" fill="#FFFFFF" font-style="italic" letter-spacing="-2">ASVS</text>
+        <text x="120" y="85" text-anchor="middle" font-family="'Inter','Segoe UI',Arial,sans-serif" font-size="26" font-weight="bold" fill="#FFFFFF" letter-spacing="0.5">Technical Insights</text>
+      </svg>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-page="dashboard"><span class="ico">◧</span> Vue générale</button>
+	  <button class="nav-item" data-page="tickets"><span class="ico">▦</span> Vue Tickets</button>
+      <button class="nav-item" data-page="equipes"><span class="ico">▤</span> Activité des services</button>
+      <button class="nav-item" data-page="productivite"><span class="ico">◆</span> Productivité par service</button>
+      <button class="nav-item" data-page="demandeurs"><span class="ico">◈</span> Demandes & priorités</button>
+      <button class="nav-item" data-page="marques"><span class="ico">◇</span> Marques & systèmes</button>
+      <button class="nav-item" data-page="delais"><span class="ico">⏱</span> Suivi des délais</button>
+      <button class="nav-item" data-page="clients"><span class="ico">◎</span> Clients & projets</button>
+      <button class="nav-item" data-page="diagnostics"><span class="ico">🔧</span> Diagnostics SAV</button>
+      <button class="nav-item" data-page="comparaison"><span class="ico">⇄</span> Comparaison</button>
+      <button class="nav-item" data-page="ia"><span class="ico">✦</span> Synthèse générale</button>
+      <button class="nav-item" data-page="rapports"><span class="ico">⇩</span> Rapports & exports</button>
+      <button class="nav-item" data-page="import"><span class="ico">⇪</span> Importation Excel</button>
+      <button class="nav-item" data-page="parametres"><span class="ico">⚙</span> Paramètres</button>
+    </nav>
+    <div class="sidebar-foot">
+      Données traitées localement — aucun envoi serveur.<br>
+      <b>· Technical Insights v1.9 by A. Bennouna</b>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn ghost sm" id="menuBtn" aria-label="Ouvrir le menu">☰</button>
+      <div class="topbar-title" id="pageTitle">Vue générale <small>· Technical Insights by A. Bennouna</small></div>
+      <div class="topbar-right">
+        <span class="chip" id="dataChip">Aucune donnée importée</span>
+		<button class="btn sm" id="gotoImport" onclick="openSmartImport()">🔄 Importer / Mettre à jour</button>
+		<button class="btn ghost sm" id="btnFullscreen" onclick="toggleFullScreen()" title="Mode Plein Écran">⛶</button>
+        <button class="btn ghost sm" onclick="logout()" style="margin-left:8px;" title="Déconnexion">Déconnexion</button>
+      </div>
+    </header>
+
+    <div class="filterbar" id="filterbar">
+      <div class="fgroup"><label for="fPeriode">Période</label>
+        <select id="fPeriode">
+          <option value="all">Toutes les données</option>
+          <option value="today">Aujourd'hui</option>
+          <option value="7">7 derniers jours</option>
+          <option value="30">30 derniers jours</option>
+          <option value="month">Ce mois-ci</option>
+          <option value="prevmonth">Mois précédent</option>
+          <option value="quarter">Ce trimestre</option>
+          <option value="year">Cette année</option>
+          <option value="custom">Personnalisée</option>
+        </select>
+      </div>
+      <div class="fgroup"><label for="fFrom">Du</label><input type="date" id="fFrom"></div>
+      <div class="fgroup"><label for="fTo">Au</label><input type="date" id="fTo"></div>
+      <div class="fgroup"><label for="fEquipe">Service technique</label><select id="fEquipe"><option value="">Tous</option></select></div>
+      <div class="fgroup"><label for="fDemandeur">Demandeur</label><select id="fDemandeur"><option value="">Tous</option></select></div>
+      <div class="fgroup"><label for="fServiceDemandeur">Service demandeur</label><select id="fServiceDemandeur"><option value="">Tous</option></select></div>
+      <div class="fgroup"><label for="fClient">Client</label><select id="fClient"><option value="">Tous</option></select></div>
+      <div class="fgroup"><label for="fProjet">Projet</label><select id="fProjet"><option value="">Tous</option></select></div>
+      <div class="fgroup"><label for="fType">Nature</label><select id="fType"><option value="">Toutes</option></select></div>
+      <div class="fgroup"><label for="fPriorite">Priorité</label><select id="fPriorite"><option value="">Toutes</option></select></div>
+      <div class="fgroup"><label for="fMarque">Marque</label><select id="fMarque"><option value="">Toutes</option></select></div>
+      <div class="fgroup"><label for="fValidation">Validation</label><select id="fValidation"><option value="">Toutes</option><option value="Validé">Validé</option><option value="__EMPTY__">Non validé (vide)</option></select></div>
+	  <div class="fgroup"><label for="fStatut">Statut</label>
+        <select id="fStatut">
+          <option value="">Tous</option>
+          <option value="TERMINE">Terminé</option>
+          <option value="EN_COURS">En cours</option>
+          <option value="ATTENTE">En attente</option>
+          <option value="NOUVEAU">Nouveau</option> <!-- LIGNE AJOUTÉE -->
+          <option value="ANNULE">Annulé</option>
+          <option value="RETARD">En retard</option>
+        </select>
+      </div>
+      <div class="fgroup"><label for="fVille">Ville</label><select id="fVille"><option value="">Toutes</option></select></div>
+      <div class="fgroup"><label>&nbsp;</label><button class="btn ghost sm" id="resetFilters">Réinitialiser</button></div>
+    </div>
+
+    <main class="content" id="content">
+
+      <section class="page active" id="page-dashboard">
+        <div class="page-head">
+          <div><h1>Vue générale</h1><p class="muted">Synthèse consolidée de l'activité des services techniques</p></div>
+          <div class="page-actions">
+            <button class="btn ghost sm" onclick="exportPDFDashboard()">Exporter en PDF</button>
+            <button class="btn ghost sm" onclick="exportExcel()">Exporter Excel</button>
+            <button class="btn ghost sm" onclick="openImportTab('interventions')">⇪ Importer Interventions</button>
+            <button class="btn ghost sm" id="btnEditLayout" onclick="toggleDashEditMode()">✏️ Personnaliser l'affichage</button>
+          </div>
+        </div>
+        
+        <!-- KPIs (non déplaçables) -->
+        <div class="kpi-grid" id="kpiDashboard" data-dash-id="kpiDashboard"></div>
+        
+        <!-- Grille contenant les graphiques -->
+		
+        <div id="dashWidgetsContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 14px; margin-bottom: 14px; width: 100%;">
+          
+          <div class="card" data-dash-id="chMap">
+            <div class="card-head"><h3>Carte des interventions</h3><span class="hint">Cliquez sur une épingle</span></div>
+            <div id="chMap" style="height:320px; border-radius:8px; overflow:hidden;"></div>
+            <div class="chart-summary" id="sumMap"></div>
+          </div>
+          
+          <div class="card" data-dash-id="chStatut">
+            <div class="card-head"><h3>Répartition par statut</h3><span class="hint">Cliquez pour le détail</span></div>
+            <div class="chart-wrap"><canvas id="chStatut"></canvas></div>
+            <div class="chart-summary" id="sumStatut"></div>
+          </div>
+
+          <div class="card" data-dash-id="chMensuel">
+            <div class="card-head"><h3>Évolution mensuelle</h3><span class="hint">Cliquez pour le détail</span></div>
+            <div class="chart-wrap"><canvas id="chMensuel"></canvas></div>
+            <div class="chart-summary" id="sumMensuel"></div>
+          </div>
+
+          <div class="card" data-dash-id="chTermVsCours">
+            <div class="card-head"><h3>Comparaison terminés / en cours</h3></div>
+            <div class="chart-wrap"><canvas id="chTermVsCours"></canvas></div>
+            <div class="chart-summary" id="sumTermVsCours"></div>
+          </div>
+
+          <div class="card" data-dash-id="chHebdo">
+            <div class="card-head"><h3>Évolution hebdomadaire</h3></div>
+            <div class="chart-wrap sm"><canvas id="chHebdo"></canvas></div>
+            <div class="chart-summary" id="sumHebdo"></div>
+          </div>
+
+          <div class="card" data-dash-id="chType">
+            <div class="card-head"><h3>Nature de demande</h3></div>
+            <div class="chart-wrap sm"><canvas id="chType"></canvas></div>
+            <div class="chart-summary" id="sumType"></div>
+          </div>
+
+          <div class="card" data-dash-id="chEquipe">
+            <div class="card-head"><h3>Par service technique</h3></div>
+            <div class="chart-wrap sm"><canvas id="chEquipe"></canvas></div>
+            <div class="chart-summary" id="sumEquipe"></div>
+          </div>
+
+          <div class="card" data-dash-id="chClient">
+            <div class="card-head"><h3>Top clients</h3></div>
+            <div class="chart-wrap sm"><canvas id="chClient"></canvas></div>
+            <div class="chart-summary" id="sumClient"></div>
+          </div>
+
+          <div class="card" data-dash-id="chPrioriteGlobal">
+            <div class="card-head"><h3>Répartition par priorité</h3></div>
+            <div class="chart-wrap sm"><canvas id="chPrioriteGlobal"></canvas></div>
+            <div class="chart-summary" id="sumPriorite"></div>
+          </div>
+
+          <div class="card" data-dash-id="chMarqueGlobal">
+            <div class="card-head"><h3>Répartition par marque</h3></div>
+            <div class="chart-wrap sm"><canvas id="chMarqueGlobal"></canvas></div>
+            <div class="chart-summary" id="sumMarque"></div>
+          </div>
+
+        </div>
+     
+	 </section>
+
+      <section class="page" id="page-tickets">
+        <div class="page-head">
+          <div>
+            <h1>Vue Tickets</h1>
+            <p class="muted">Tous les tickets d'intervention — recherche, tri, filtres et export direct</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn ghost sm" onclick="exportTicketsExcel()">Exporter Excel</button>
+            <button class="btn ghost sm" onclick="exportTicketsCSV()">Exporter CSV</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpiTickets" data-dash-id="kpiTickets"></div>
+
+        
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+          <div class="muted" id="ticketsInfo" style="font-size:12.5px"></div>
+          <div style="display:flex;gap:8px;align-items:center;font-size:12.5px">
+            <label for="ticketsPageSize" style="font-weight:600">Lignes par page :</label>
+            <select id="ticketsPageSize" onchange="changeTicketsPageSize(this.value)" style="border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;font-family:inherit">
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="250">250</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card" data-dash-id="ticketsTable" style="padding:0">
+          <div class="table-wrap" id="tblTickets" style="max-height:640px"></div>
+          <div id="ticketsPagination" style="padding:10px 14px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--border)"></div>
+        </div>
+      </section>
+	  
+      <section class="page" id="page-diagnostics">
+        <div class="page-head">
+          <div><h1>Diagnostics SAV</h1><p class="muted">Analyse des retours SAV et interventions techniques</p></div>
+          <div class="page-actions">
+            <button class="btn ghost sm" onclick="exportExcelDiag()">Exporter Excel</button>
+            <button class="btn ghost sm" onclick="openImportTab('diagnostics')">⇪ Importer Diagnostics</button>
+          </div>
+        </div>
+        <div class="kpi-grid" id="kpiDiag" data-dash-id="kpiDiag"></div>
+        <div class="grid-2" data-dash-id="dashDiagGarantieMarque">
+          <div class="card"><div class="card-head"><h3>Statut de garantie</h3></div><div class="chart-wrap sm"><canvas id="chDiagGarantie"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Top Marques</h3><span class="hint">Cliquez pour le détail diagnostics</span></div><div class="chart-wrap sm"><canvas id="chDiagMarque"></canvas></div></div>
+        </div>
+        <div class="grid-2" data-dash-id="dashDiagProduitTech">
+          <div class="card"><div class="card-head"><h3>Top Produits</h3><span class="hint">Cliquez pour le détail diagnostics</span></div><div class="chart-wrap sm"><canvas id="chDiagProduit"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Charge par Technicien</h3><span class="hint">Cliquez pour le détail diagnostics</span></div><div class="chart-wrap sm"><canvas id="chDiagTech"></canvas></div></div>
+        </div>
+        <div class="card" data-dash-id="dashDiagEvol" style="margin-bottom:14px">
+          <div class="card-head"><h3>Évolution des diagnostics par mois</h3><span class="hint">Cliquez pour le détail diagnostics</span></div>
+          <div class="chart-wrap"><canvas id="chDiagEvol"></canvas></div>
+        </div>
+        <div class="card" data-dash-id="dashDiagTable">
+          <div class="card-head"><h3>Liste des diagnostics</h3><span class="hint" id="tblDiagHint"></span></div>
+          <div class="table-wrap" id="tblDiag"></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-equipes">
+        <div class="page-head"><div><h1>Activité des services</h1><p class="muted">Charge et performance par service technique</p></div></div>
+        <div class="kpi-grid" id="kpiEquipes" data-dash-id="kpiEquipes"></div>
+        <div class="grid-2" data-dash-id="dashEqVolTaux">
+          <div class="card"><div class="card-head"><h3>Volume de tickets par service</h3></div><div class="chart-wrap"><canvas id="chEquipeVol"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Taux d'achèvement par service</h3></div><div class="chart-wrap"><canvas id="chEquipeTaux"></canvas></div></div>
+        </div>
+        <div class="card" data-dash-id="dashEqTable"><div class="card-head"><h3>Tableau de synthèse par service</h3></div><div class="table-wrap" id="tblEquipes"></div></div>
+      </section>
+
+      <section class="page" id="page-productivite">
+        <div class="page-head">
+          <div><h1>Productivité par service</h1><p class="muted">Volume, charge, évolution et points d'attention par service technique</p></div>
+          <div class="page-actions"><button class="btn ghost sm" onclick="exportPDFProductivite()">Rapport productivité (PDF)</button></div>
+        </div>
+        <div class="kpi-grid" id="kpiProd" data-dash-id="kpiProd"></div>
+        <div class="grid-2" data-dash-id="dashProdClassTaux">
+          <div class="card"><div class="card-head"><h3>Classement par volume de tickets</h3></div><div class="chart-wrap"><canvas id="chProdClassement"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Comparaison des taux d'achèvement</h3></div><div class="chart-wrap"><canvas id="chProdTaux"></canvas></div></div>
+        </div>
+        <div class="grid-2" data-dash-id="dashProdEvolCharge">
+          <div class="card"><div class="card-head"><h3>Évolution de la productivité (tickets terminés / mois)</h3></div><div class="chart-wrap sm"><canvas id="chProdEvolution"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Répartition de la charge de travail</h3></div><div class="chart-wrap sm"><canvas id="chProdCharge"></canvas></div></div>
+        </div>
+        <div class="card" data-dash-id="dashProdTable" style="margin-bottom:14px">
+          <div class="card-head"><h3>Détail par service</h3><span class="hint">Cliquez sur une ligne pour le détail</span></div>
+          <div class="table-wrap" id="tblProd"></div>
+        </div>
+        <div class="card" data-dash-id="dashProdAlerts"><div class="card-head"><h3>Points d'attention</h3></div><div id="prodAlerts" class="muted" style="font-size:13px;line-height:1.6"></div></div>
+      </section>
+
+      <section class="page" id="page-demandeurs">
+        <div class="page-head"><div><h1>Demandes & priorités</h1><p class="muted">Analyse par demandeur, service demandeur, nature de demande et priorité</p></div></div>
+        <div class="kpi-grid" id="kpiDemandeurs" data-dash-id="kpiDemandeurs"></div>
+        <div class="grid-2" data-dash-id="dashDemTopSrv">
+          <div class="card"><div class="card-head"><h3>Top demandeurs (volume de tickets)</h3><span class="hint">Cliquez pour le détail</span></div><div class="chart-wrap"><canvas id="chDemandeurTop"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Répartition par service demandeur</h3></div><div class="chart-wrap"><canvas id="chServiceDemandeur"></canvas></div></div>
+        </div>
+        <div class="grid-2" data-dash-id="dashDemNatPrio">
+          <div class="card"><div class="card-head"><h3>Répartition par nature de demande</h3></div><div class="chart-wrap sm"><canvas id="chNatureDemande"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Répartition par priorité demandée</h3></div><div class="chart-wrap sm"><canvas id="chPriorite"></canvas></div></div>
+        </div>
+        <div class="grid-2" data-dash-id="dashDemRetardNP">
+          <div class="card"><div class="card-head"><h3>Taux de retard par demandeur</h3></div><div class="chart-wrap sm"><canvas id="chDemandeurRetard"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Nature × Priorité (5 natures les plus fréquentes)</h3></div><div class="chart-wrap sm"><canvas id="chNaturePriorite"></canvas></div></div>
+        </div>
+        <div class="card" data-dash-id="dashDemTable" style="margin-bottom:14px"><div class="card-head"><h3>Synthèse par demandeur</h3></div><div class="table-wrap" id="tblDemandeurs"></div></div>
+        <div class="card" data-dash-id="dashDemTableSrv" style="margin-bottom:14px"><div class="card-head"><h3>Synthèse par service demandeur</h3></div><div class="table-wrap" id="tblServicesDemandeur"></div></div>
+        <div class="card" data-dash-id="dashDemText">
+          <div class="card-head"><h3>Analyse textuelle — Commentaires et retours des demandeurs</h3><span class="hint" id="txtDemHint"></span></div>
+          <div id="txtDemAnalysis"></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-marques">
+        <div class="page-head"><div><h1>Marques & systèmes</h1><p class="muted">Répartition, croisement et performance par marque et par système</p></div></div>
+        <div class="kpi-grid" id="kpiMarques" data-dash-id="kpiMarques"></div>
+        <div class="grid-2" data-dash-id="dashMarqRepart">
+          <div class="card"><div class="card-head"><h3>Répartition par marque</h3></div><div class="chart-wrap"><canvas id="chMarque"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Répartition par système</h3></div><div class="chart-wrap"><canvas id="chSysteme"></canvas></div></div>
+        </div>
+        <div class="grid-2" data-dash-id="dashMarqTauxRetard">
+          <div class="card"><div class="card-head"><h3>Taux d'achèvement par marque</h3></div><div class="chart-wrap sm"><canvas id="chMarqueTaux"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Taux de retard par marque</h3></div><div class="chart-wrap sm"><canvas id="chMarqueRetard"></canvas></div></div>
+        </div>
+        <div class="card" data-dash-id="dashMarqCombo" style="margin-bottom:14px"><div class="card-head"><h3>Top combinaisons marque + système</h3></div><div class="chart-wrap sm"><canvas id="chCombo"></canvas></div></div>
+        <div class="card" data-dash-id="dashMarqTable" style="margin-bottom:14px"><div class="card-head"><h3>Synthèse par marque</h3></div><div class="table-wrap" id="tblMarques"></div></div>
+        <div class="card" data-dash-id="dashMarqTableSys" style="margin-bottom:14px"><div class="card-head"><h3>Synthèse par système</h3></div><div class="table-wrap" id="tblSystemes"></div></div>
+        <div class="card" data-dash-id="dashMarqMatrice" style="margin-bottom:14px"><div class="card-head"><h3>Matrice marque × système</h3><span class="hint">Nombre de tickets</span></div><div class="table-wrap" id="tblMatrice"></div></div>
+        <div class="card" data-dash-id="dashMarqText">
+          <div class="card-head"><h3>Analyse textuelle — Suivi technique des interventions</h3><span class="hint" id="txtTechHint"></span></div>
+          <div id="txtTechAnalysis"></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-delais">
+        <div class="page-head">
+          <div><h1>Suivi des délais</h1><p class="muted">Retards, tickets critiques et respect des échéances</p></div>
+          <div class="page-actions"><button class="btn ghost sm" onclick="exportPDFRetards()">Rapport retards (PDF)</button></div>
+        </div>
+        <div class="kpi-grid" id="kpiDelais" data-dash-id="kpiDelais"></div>
+        <div class="grid-2" data-dash-id="dashDelEqMoy">
+          <div class="card"><div class="card-head"><h3>Répartition des retards par service</h3></div><div class="chart-wrap"><canvas id="chRetardsEquipe"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Évolution du délai moyen de traitement</h3></div><div class="chart-wrap"><canvas id="chDelaiMoyen"></canvas></div></div>
+        </div>
+        <div class="card" data-dash-id="dashDelClient" style="margin-bottom:14px"><div class="card-head"><h3>Clients / projets présentant le plus de retards</h3></div><div class="chart-wrap sm"><canvas id="chRetardsClient"></canvas></div></div>
+        <div class="card" data-dash-id="dashDelAttente" style="margin-bottom:14px"><div class="card-head"><h3>Tickets en attente au-delà du seuil</h3><span class="hint" id="attenteHint"></span></div><div class="table-wrap" id="tblAttenteLongue"></div></div>
+        <div class="card" data-dash-id="dashDelCritiques"><div class="card-head"><h3>Liste des tickets critiques</h3><span class="hint">Triés par ancienneté du retard</span></div><div class="table-wrap" id="tblCritiques"></div></div>
+      </section>
+
+      <section class="page" id="page-clients">
+        <div class="page-head">
+          <div><h1>Analyse clients & projets</h1><p class="muted">Volumes, taux de réalisation, historique des interventions</p></div>
+          <div class="page-actions"><button class="btn ghost sm" onclick="exportPDFClients()">Rapport client (PDF)</button></div>
+        </div>
+        <div class="kpi-grid" id="kpiClients" data-dash-id="kpiClients"></div>
+        <div class="grid-2" data-dash-id="dashCliTop">
+          <div class="card"><div class="card-head"><h3>Top clients</h3></div><div class="chart-wrap"><canvas id="chTopClients"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Top projets / chantiers</h3></div><div class="chart-wrap"><canvas id="chTopProjets"></canvas></div></div>
+        </div>
+        <div class="grid-2" data-dash-id="dashCliGeoNat">
+          <div class="card"><div class="card-head"><h3>Répartition géographique</h3></div><div class="chart-wrap sm"><canvas id="chGeo"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Répartition par nature de demande</h3></div><div class="chart-wrap sm"><canvas id="chPrestation"></canvas></div></div>
+        </div>
+        <div class="card" data-dash-id="dashCliTable" style="margin-bottom:14px"><div class="card-head"><h3>Synthèse par client</h3></div><div class="table-wrap" id="tblClients"></div></div>
+        <div class="card" data-dash-id="dashCliHisto">
+          <div class="card-head">
+            <h3>Historique détaillé</h3>
+            <select id="clientDetailSelect" style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12.5px;font-family:inherit"></select>
+          </div>
+          <div class="table-wrap" id="tblClientDetail"></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-comparaison">
+        <div class="page-head"><div><h1>Comparaison des performances</h1><p class="muted">Comparez deux périodes, services, clients, projets ou demandeurs</p></div></div>
+		<div class="card" data-dash-id="dashCmpAuto" style="margin-bottom:14px; border-left:3px solid var(--green);">
+          <div class="card-head">
+            <h3>Comparaison automatique (Mois en cours vs Mois précédent)</h3>
+            <button class="btn sm" onclick="runAutoComparison()">Générer la comparaison</button>
+          </div>
+          <div class="table-wrap" id="tblAutoComparison" style="display:none;">
+            <!-- Le tableau s'affichera ici -->
+          </div>
+        </div>
+        <div class="card" data-dash-id="dashCmpForm" style="margin-bottom:14px">
+          <div class="grid-2" style="margin-bottom:0">
+            <div>
+              <div class="fgroup" style="margin-bottom:10px"><label for="cmpType">Type de comparaison</label>
+                <select id="cmpType">
+                  <option value="periode">Deux périodes</option>
+                  <option value="equipe">Deux services</option>
+                  <option value="client">Deux clients</option>
+                  <option value="projet">Deux projets</option>
+                  <option value="demandeur">Deux demandeurs</option>
+                </select>
+              </div>
+              <div class="fgroup" style="margin-bottom:10px"><label for="cmpA">Élément A</label><select id="cmpA"></select></div>
+            </div>
+            <div>
+              <div class="fgroup" style="margin-bottom:10px"><label for="cmpB">Élément B</label><select id="cmpB"></select></div>
+              <div class="fgroup" style="margin-bottom:10px"><label>&nbsp;</label><button class="btn" id="cmpRun">Comparer</button></div>
+            </div>
+          </div>
+          <div id="cmpPeriodFields" style="display:none">
+            <div class="grid-2" style="margin-bottom:0">
+              <div class="grid-2" style="margin-bottom:0;gap:8px">
+                <div class="fgroup"><label for="cmpAFrom">Période A — du</label><input type="date" id="cmpAFrom"></div>
+                <div class="fgroup"><label for="cmpATo">Période A — au</label><input type="date" id="cmpATo"></div>
+              </div>
+              <div class="grid-2" style="margin-bottom:0;gap:8px">
+                <div class="fgroup"><label for="cmpBFrom">Période B — du</label><input type="date" id="cmpBFrom"></div>
+                <div class="fgroup"><label for="cmpBTo">Période B — au</label><input type="date" id="cmpBTo"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card" data-dash-id="dashCmpRes" style="margin-bottom:14px"><div class="card-head"><h3>Résultats comparés</h3></div><div class="table-wrap" id="tblComparaison"></div></div>
+        <div class="grid-2" data-dash-id="dashCmpCharts">
+          <div class="card"><div class="card-head"><h3>Volumes comparés</h3></div><div class="chart-wrap sm"><canvas id="chCmpVolume"></canvas></div></div>
+          <div class="card"><div class="card-head"><h3>Taux comparés</h3></div><div class="chart-wrap sm"><canvas id="chCmpTaux"></canvas></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-ia">
+        <div class="page-head">
+          <div><h1>Synthèse générale</h1><p class="muted">Observations générées automatiquement à partir des données importées</p></div>
+          <div class="page-actions"><button class="btn ghost sm" onclick="exportPDFAnalyse()">Exporter la synthèse (PDF)</button></div>
+        </div>
+        <div id="iaContent" data-dash-id="iaContent"></div>
+      </section>
+
+      <section class="page" id="page-rapports">
+        <div class="page-head"><div><h1>Rapports & exports</h1><p class="muted">Générez des rapports PDF ou exportez les données analysées</p></div></div>
+        <div class="grid-3">
+          <div class="card"><div class="card-head"><h3>Tableau de bord</h3></div>
+            <p class="muted" style="font-size:12.5px;line-height:1.55">Synthèse des KPI, filtres appliqués, période analysée et graphiques principaux.</p>
+            <button class="btn sm" onclick="exportPDFDashboard()">Rapport PDF</button></div>
+          <div class="card"><div class="card-head"><h3>Productivité par service</h3></div>
+            <p class="muted" style="font-size:12.5px;line-height:1.55">Tableau détaillé par service : volumes, taux d'achèvement, retards, durées.</p>
+            <button class="btn sm" onclick="exportPDFProductivite()">Rapport PDF</button></div>
+          <div class="card"><div class="card-head"><h3>Suivi des retards</h3></div>
+            <p class="muted" style="font-size:12.5px;line-height:1.55">Tickets en retard, tickets critiques et respect des échéances.</p>
+            <button class="btn sm" onclick="exportPDFRetards()">Rapport PDF</button></div>
+          <div class="card"><div class="card-head"><h3>Activité par client</h3></div>
+            <p class="muted" style="font-size:12.5px;line-height:1.55">Volumes, taux de réalisation et retards par client.</p>
+            <button class="btn sm" onclick="exportPDFClients()">Rapport PDF</button></div>
+          <div class="card"><div class="card-head"><h3>Synthèse analytique</h3></div>
+            <p class="muted" style="font-size:12.5px;line-height:1.55">Observations, points de vigilance, anomalies et recommandations.</p>
+            <button class="btn sm" onclick="exportPDFAnalyse()">Rapport PDF</button></div>
+          <div class="card"><div class="card-head"><h3>Données brutes analysées</h3></div>
+            <p class="muted" style="font-size:12.5px;line-height:1.55">Export de la base structurée (données filtrées) au format Excel ou CSV.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn sm ghost" onclick="exportExcel()">Excel Interventions</button>
+              <button class="btn sm ghost" onclick="exportExcelDiag()">Excel Diagnostics</button>
+              <button class="btn sm ghost" onclick="exportCSV()">CSV</button>
+            </div></div>
+        </div>
+          
+        <div class="card" id="rhCard" style="margin-bottom:14px; border-left: 3px solid var(--amber);">
+          <div class="card-head"><h3>Rapport Projet / SAV / Hospitalité</h3></div>
+          <p><b>1. Services</b></p><div id="rhServices"></div>
+          <p><b>2. Tickets terminés sur la période</b></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+            <label>Tickets inclus<br><select id="rhScope"><option value="tous">Tous (comme le tableau de bord)</option><option value="periode">Terminés sur la période seulement</option></select></label>
+            <label>Période<br><select id="rhType"><option value="jours">Jour(s) / libre</option><option value="semaine">Semaine</option><option value="mois">Mois</option></select></label>
+            <label id="rhRefBox">Contenant le<br><input type="date" id="rhRef"></label>
+            <label>Du<br><input type="date" id="rhFrom"></label>
+            <label>Au<br><input type="date" id="rhTo"></label>
+          </div>
+          <p><b>3. Tickets à réaliser</b></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
+            <label>Semaine contenant le<br><input type="date" id="rhSemaine"></label>
+            <input type="search" id="rhSearch" placeholder="Rechercher (N°, client, projet…)">
+            <span class="muted" id="rhCount"></span>
+          </div>
+          <label style="display:block;margin-bottom:8px"><input type="checkbox" id="rhCity" checked> Ajouter la colonne Ville dans le PDF</label>
+          <div class="table-wrap" id="rhList" style="max-height:320px;overflow:auto"></div>
+          <div style="margin-top:12px;text-align:right"><button class="btn" onclick="exportRapportServices()">Générer le rapport PDF</button></div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px; border-left: 3px solid var(--blue);">
+          <div class="card-head"><h3>Générateur de Rapport Personnalisé par Service</h3></div>
+          
+          <div class="grid-2">
+            <!-- Colonne 1 : Choix des services et sections -->
+            <div>
+              <div class="fgroup" style="margin-bottom:12px">
+                <label>1. Services techniques concernés (Cochez-en un ou plusieurs)</label>
+                <div id="repServiceCheckboxes" style="max-height:120px; overflow-y:auto; border:1px solid var(--border); border-radius:6px; padding:8px; background:#fff; display:grid; grid-template-columns:1fr 1fr; gap:4px; font-size:12px;">
+                  <!-- Les cases à cocher seront injectées ici par le JavaScript -->
+                </div>
+                <div style="margin-top:6px; display:flex; gap:8px;">
+                  <button class="btn ghost sm" onclick="toggleAllReportServices(true)" style="font-size:11px; padding:2px 6px;">Tout cocher</button>
+                  <button class="btn ghost sm" onclick="toggleAllReportServices(false)" style="font-size:11px; padding:2px 6px;">Tout décocher</button>
+                </div>
+              </div>
+              
+              <div style="background:#f9f9f9; padding:10px; border-radius:8px; border:1px solid var(--border);">
+                <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:8px; display:block">Sections à inclure dans le PDF :</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:12px;">
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="repIncKpi" checked> Indicateurs (KPIs)</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="repIncCharts" checked> Graphiques</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="repIncClients" checked> Top Clients</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="repIncDuree" checked> Durées</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="repIncFin" checked> Terminés</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="repIncCours" checked> En cours</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Colonne 2 : Filtres dynamiques -->
+            <div style="background:#f9f9f9; padding:10px; border-radius:8px; border:1px solid var(--border);">
+               <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:8px; display:block">Filtres à appliquer (Cochez pour activer) :</label>
+               <div style="display:flex; flex-direction:column; gap:8px;">
+                 
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="repFilterPeriode" style="width:16px; height:16px;">
+                   <label for="repFilterPeriode" style="width:70px; font-size:12px; font-weight:600;">Période</label>
+                   <input type="date" id="repDateFrom" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;">
+                   <span>au</span>
+                   <input type="date" id="repDateTo" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;">
+                 </div>
+
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="repFilterClient" style="width:16px; height:16px;">
+                   <label for="repFilterClient" style="width:70px; font-size:12px; font-weight:600;">Client</label>
+                   <select id="repClientSelect" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;"></select>
+                 </div>
+
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="repFilterProjet" style="width:16px; height:16px;">
+                   <label for="repFilterProjet" style="width:70px; font-size:12px; font-weight:600;">Projet</label>
+                   <select id="repProjetSelect" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;"></select>
+                 </div>
+
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="repFilterPriorite" style="width:16px; height:16px;">
+                   <label for="repFilterPriorite" style="width:70px; font-size:12px; font-weight:600;">Priorité</label>
+                   <select id="repPrioriteSelect" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;"></select>
+                 </div>
+
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="repFilterStatut" style="width:16px; height:16px;">
+                   <label for="repFilterStatut" style="width:70px; font-size:12px; font-weight:600;">Statut</label>
+                   <select id="repStatutSelect" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;">
+                     <option value="TERMINE">Terminé</option>
+                     <option value="EN_COURS">En cours</option>
+                     <option value="ATTENTE">En attente</option>
+                     <option value="RETARD">En retard</option>
+                   </select>
+                 </div>
+
+               </div>
+            </div>
+          </div>
+          
+          <div style="margin-top:15px; text-align:right;">
+            <button class="btn" onclick="exportCustomServiceReport()" style="padding:10px 24px; font-size:14px;">Générer le rapport PDF</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px; border-left: 3px solid var(--green);">
+          <div class="card-head"><h3>Générateur de Rapport Personnalisé (Diagnostics SAV)</h3></div>
+          
+          <div class="grid-2">
+            <!-- Colonne 1 : Choix du technicien et sections -->
+            <div>
+              <div class="fgroup" style="margin-bottom:12px">
+                <label for="diagRepTechSelect">1. Technicien concerné (Obligatoire)</label>
+                <select id="diagRepTechSelect" style="font-weight:bold; border-color:var(--green);"></select>
+              </div>
+              <div style="background:#f9f9f9; padding:10px; border-radius:8px; border:1px solid var(--border);">
+                <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:8px; display:block">Sections à inclure dans le PDF :</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:12px;">
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="diagIncKpi" checked> Indicateurs (KPIs)</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="diagIncCharts" checked> Graphiques</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="diagIncClients" checked> Top Sociétés</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="diagIncDuree" checked> Durées</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="diagIncFin" checked> Diagnostics Terminés</label>
+                  <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="diagIncCours" checked> En Cours</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Colonne 2 : Filtres dynamiques -->
+            <div style="background:#f9f9f9; padding:10px; border-radius:8px; border:1px solid var(--border);">
+               <label style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:8px; display:block">Filtres à appliquer (Cochez pour activer) :</label>
+               <div style="display:flex; flex-direction:column; gap:8px;">
+                 
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="diagRepFilterPeriode" style="width:16px; height:16px;">
+                   <label for="diagRepFilterPeriode" style="width:70px; font-size:12px; font-weight:600;">Période</label>
+                   <input type="date" id="diagRepDateFrom" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;">
+                   <span>au</span>
+                   <input type="date" id="diagRepDateTo" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;">
+                 </div>
+
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="diagRepFilterClient" style="width:16px; height:16px;">
+                   <label for="diagRepFilterClient" style="width:70px; font-size:12px; font-weight:600;">Société</label>
+                   <select id="diagRepClientSelect" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;"></select>
+                 </div>
+
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="diagRepFilterProduit" style="width:16px; height:16px;">
+                   <label for="diagRepFilterProduit" style="width:70px; font-size:12px; font-weight:600;">Produit</label>
+                   <select id="diagRepProduitSelect" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;"></select>
+                 </div>
+
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="diagRepFilterMarque" style="width:16px; height:16px;">
+                   <label for="diagRepFilterMarque" style="width:70px; font-size:12px; font-weight:600;">Marque</label>
+                   <select id="diagRepMarqueSelect" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;"></select>
+                 </div>
+
+                 <div style="display:flex; gap:10px; align-items:center;">
+                   <input type="checkbox" id="diagRepFilterGarantie" style="width:16px; height:16px;">
+                   <label for="diagRepFilterGarantie" style="width:70px; font-size:12px; font-weight:600;">Garantie</label>
+                   <select id="diagRepGarantieSelect" disabled style="flex:1; padding:4px; font-size:12px; border:1px solid var(--border); border-radius:4px;">
+                     <option value="en_cours">En Garantie (Oui)</option>
+                     <option value="hors">Hors Garantie (Non)</option>
+                   </select>
+                 </div>
+
+               </div>
+            </div>
+          </div>
+          
+          <div style="margin-top:15px; text-align:right;">
+            <button class="btn" onclick="exportCustomDiagReport()" style="padding:10px 24px; font-size:14px; background:var(--green);">Générer le rapport PDF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Contenu des rapports</h3></div>
+          <p class="muted" style="font-size:12.5px;line-height:1.6;margin:0">
+            Chaque rapport reprend automatiquement : la date de génération, les filtres actifs, la période analysée,
+            les indicateurs clés calculés sur les données filtrées et, lorsque disponibles, les graphiques correspondants.
+            Les valeurs non calculables faute de données sont explicitement mentionnées « Donnée non disponible ».
+          </p>
+        </div>
+      </section>
+
+      <section class="page" id="page-import">
+        <div class="page-head">
+          <div><h1>Importation Excel</h1><p class="muted">Choisissez le type de données à importer (Interventions ou Diagnostics)</p></div>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="interventions" onclick="switchImportTab('interventions')">📋 Interventions</button>
+          <button class="tab-btn" data-tab="diagnostics" onclick="switchImportTab('diagnostics')">🔧 Diagnostics SAV</button>
+        </div>
+
+        <div id="tabContent-interventions" class="tab-content active">
+          <div class="card" style="margin-bottom:14px">
+            <div class="dropzone" id="dropzone">
+              <div class="dz-icon">⇪</div>
+              <h3>Glissez-déposez votre fichier Interventions</h3>
+              <p>ou cliquez pour sélectionner un fichier (.xlsx, .xls, .csv)</p>
+              <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+            </div>
+            <div id="importFeedback" class="muted" style="margin-top:10px;font-size:12.5px"></div>
+          </div>
+          <div id="importSteps" style="display:none">
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-head"><h3>1. Feuille & en-têtes</h3></div>
+                <div class="fgroup" style="margin-bottom:10px"><label>Feuille de calcul</label><select id="sheetSelect"></select></div>
+                <div class="fgroup" style="margin-bottom:10px"><label>Ligne d'en-tête</label><select id="headerSelect"></select></div>
+                <div class="stat-bar" id="importStats"></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3>2. Options d'import</h3></div>
+                <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px">
+                  <input type="checkbox" id="mergeImport"> Fusionner avec les données déjà chargées
+                </label>
+                <button class="btn" id="validateImport">Valider et analyser les données</button>
+              </div>
+            </div>
+            <div class="card" style="margin:14px 0">
+              <div class="card-head"><h3>3. Correspondance des colonnes</h3><span class="hint">Reconnaissance automatique</span></div>
+              <div class="map-grid" id="mapGrid"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>4. Prévisualisation des données</h3><span class="hint" id="previewHint"></span></div>
+              <div class="table-wrap" id="previewWrap"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tabContent-diagnostics" class="tab-content">
+          <div class="card" style="margin-bottom:14px">
+            <div class="dropzone" id="dropzoneDiag">
+              <div class="dz-icon">🔧</div>
+              <h3>Glissez-déposez votre fichier Diagnostics</h3>
+              <p>ou cliquez pour sélectionner un fichier (.xlsx, .xls, .csv)</p>
+              <input type="file" id="fileInputDiag" accept=".xlsx,.xls,.csv" hidden>
+            </div>
+            <div id="importFeedbackDiag" class="muted" style="margin-top:10px;font-size:12.5px"></div>
+          </div>
+          <div id="importStepsDiag" style="display:none">
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-head"><h3>1. Feuille & en-têtes</h3></div>
+                <div class="fgroup" style="margin-bottom:10px"><label>Feuille de calcul</label><select id="sheetSelectDiag"></select></div>
+                <div class="fgroup" style="margin-bottom:10px"><label>Ligne d'en-tête</label><select id="headerSelectDiag"></select></div>
+                <div class="stat-bar" id="importStatsDiag"></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3>2. Options d'import</h3></div>
+                <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px">
+                  <input type="checkbox" id="mergeImportDiag"> Fusionner avec les données déjà chargées
+                </label>
+                <button class="btn" id="validateImportDiag">Valider et analyser les données</button>
+              </div>
+            </div>
+            <div class="card" style="margin:14px 0">
+              <div class="card-head"><h3>3. Correspondance des colonnes</h3><span class="hint">Reconnaissance automatique</span></div>
+              <div class="map-grid" id="mapGridDiag"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>4. Prévisualisation des données</h3><span class="hint" id="previewHintDiag"></span></div>
+              <div class="table-wrap" id="previewWrapDiag"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-parametres">
+        <div class="page-head"><div><h1>Paramètres</h1><p class="muted">Seuils de calcul, unités, gestion des imports et personnalisation</p></div></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h3>Seuils & objectifs</h3></div>
+            <div class="fgroup" style="margin-bottom:12px"><label for="setDureeUnite">Unité de la colonne « Durée » du fichier Excel</label>
+              <select id="setDureeUnite">
+                <option value="jours">Jours</option>
+                <option value="heures">Heures</option>
+                <option value="minutes">Minutes</option>
+              </select>
+            </div>
+            <div class="fgroup" style="margin-bottom:12px"><label for="setObjectif">Objectif de taux d'achèvement (%)</label>
+              <input type="number" id="setObjectif" min="0" max="100" step="1">
+            </div>
+            <div class="fgroup" style="margin-bottom:12px"><label for="setAttente">Seuil d'alerte « tickets en attente depuis (jours) »</label>
+              <input type="number" id="setAttente" min="1" step="1">
+            </div>
+            <div class="fgroup" style="margin-bottom:12px"><label for="setOrganisation">Nom de l'organisation</label>
+              <input type="text" id="setOrganisation">
+            </div>
+            <button class="btn" id="saveSettings">Enregistrer les paramètres</button>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Données & confidentialité</h3></div>
+            <p class="muted" style="font-size:12.5px;line-height:1.6;margin:0 0 12px">
+              Les fichiers Excel ne quittent jamais votre navigateur. Les données sont conservées localement.
+            </p>
+            <div id="settingsDataInfo" class="stat-bar"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+			<div class="fgroup" style="margin-top: 15px; margin-bottom: 10px;">
+              <label for="setOneDriveUrl">Lien direct OneDrive (pour le bouton "Mettre à jour")</label>
+              <input type="url" id="setOneDriveUrl" placeholder="https://1drv.ms/x/s!... ou https://..." style="width: 100%;">
+              <small class="muted" style="display:block; margin-top:4px;">Le fichier doit être partagé en lecture pour "Toute personne disposant du lien".</small>
+            </div>
+              <button class="btn ghost sm" onclick="exportExcel()">Exporter Interventions</button>
+              <button class="btn ghost sm" onclick="exportExcelDiag()">Exporter Diagnostics</button>
+              <button class="btn danger sm" id="clearData">Effacer toutes les données</button>
+			  <button class="btn danger sm" onclick="resetAdminPassword()" style="margin-top:10px;">Réinitialiser le mot de passe</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOUVEAU : Portabilité de la configuration -->
+		        <div class="card" style="margin-top:14px; border-left: 3px solid var(--blue);">
+          <div class="card-head">
+            <h3>Sauvegarde complète de la base locale</h3>
+            <span class="hint">Fichier .json incluant toutes les données</span>
+          </div>
+          <p class="muted" style="font-size:12.5px; line-height:1.6; margin:0 0 12px">
+            Contrairement à l'export de configuration, cette sauvegarde inclut <b>toutes les interventions, les diagnostics, les notes internes et les paramètres</b>. Utilisez ce fichier pour transférer votre travail sur un autre PC ou pour sécuriser vos données.
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" onclick="exportFullBackup()">⇩ Télécharger la sauvegarde complète</button>
+            <button class="btn ghost" onclick="document.getElementById('fullBackupInput').click()">⇧ Restaurer une sauvegarde</button>
+            <input type="file" id="fullBackupInput" accept=".json,application/json" hidden>
+          </div>
+        </div>
+		
+        <div class="card" style="margin-top:14px">
+          <div class="card-head">
+            <h3>Portabilité de la configuration</h3>
+            <span class="hint">Config uniquement — sans les données</span>
+          </div>
+          <p class="muted" style="font-size:12.5px;line-height:1.6;margin:0 0 12px">
+            Les paramètres (colonnes visibles, seuils, pages affichées, disposition des tableaux de bord)
+            sont stockés <b>dans ce navigateur uniquement</b>. Pour les transférer sur un autre PC ou navigateur,
+            exportez-les dans un fichier JSON, puis réimportez ce fichier ailleurs.
+            <br><b>Les données Excel importées ne sont jamais incluses dans ce fichier.</b>
+          </p>
+          <div class="cfg-info" id="settingsPortabilityInfo"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn" onclick="exportSettings()">⇩ Exporter la configuration</button>
+            <button class="btn ghost" onclick="document.getElementById('settingsFileInput').click()">⇧ Importer une configuration</button>
+            <input type="file" id="settingsFileInput" accept=".json,application/json" hidden>
+            <button class="btn danger" onclick="resetSettings()">Réinitialiser les paramètres</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="card-head">
+            <h3>Colonnes à afficher</h3>
+            <span class="hint">Applique aux tableaux de détail et exports</span>
+          </div>
+          <p class="muted" style="font-size:12.5px;margin-bottom:12px">
+            Cochez les colonnes de votre fichier Excel à afficher dans les tableaux de détail (drilldowns, liste des diagnostics) et dans les exports Excel / CSV.
+          </p>
+          <div class="tabs">
+            <button class="tab-btn active" data-cols-tab="interv" onclick="switchColsTab('interv')">📋 Interventions</button>
+            <button class="tab-btn" data-cols-tab="diag" onclick="switchColsTab('diag')">🔧 Diagnostics</button>
+          </div>
+          <div id="colsTab-interv">
+            <div class="cols-toolbar">
+              <button class="btn ghost sm" onclick="setAllCols('interv', true)">Tout cocher</button>
+              <button class="btn ghost sm" onclick="setAllCols('interv', false)">Tout décocher</button>
+              <button class="btn ghost sm" onclick="resetCols('interv')">Réinitialiser (tout)</button>
+              <span class="muted" id="colsIntervCount" style="margin-left:auto;font-size:12px"></span>
+            </div>
+            <div class="cols-grid" id="colsGridInterv"></div>
+          </div>
+          <div id="colsTab-diag" style="display:none">
+            <div class="cols-toolbar">
+              <button class="btn ghost sm" onclick="setAllCols('diag', true)">Tout cocher</button>
+              <button class="btn ghost sm" onclick="setAllCols('diag', false)">Tout décocher</button>
+              <button class="btn ghost sm" onclick="resetCols('diag')">Réinitialiser (tout)</button>
+              <span class="muted" id="colsDiagCount" style="margin-left:auto;font-size:12px"></span>
+            </div>
+            <div class="cols-grid" id="colsGridDiag"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="card-head"><h3>Affichage du menu</h3></div>
+          <p class="muted" style="font-size:12.5px;margin-bottom:10px">Cochez les pages à afficher dans le menu latéral.</p>
+          <div id="menuVisibilityOptions" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="card-head"><h3>Personnalisation des tableaux de bord</h3></div>
+          <p class="muted" style="font-size:12.5px;margin-bottom:10px">Pour chaque page, utilisez les flèches ↑ ↓ pour changer l'ordre des blocs.</p>
+          <div id="dashLayoutSettings"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="card-head"><h3>Historique des imports</h3></div>
+          <div class="table-wrap" id="tblImports"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle">Détail</h3><button class="x-btn" onclick="closeModal()" aria-label="Fermer">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<div id="global-loader">
+  <div class="spinner"></div>
+  <div id="loader-text">Chargement en cours...</div>
+</div>
+<script src="js/auth.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/config.js"></script>
+<script src="js/import.js"></script>
+<script src="js/donnees.js"></script>
+<script src="js/graphiques.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/sauvegarde.js"></script>
+<script src="js/colonnes.js"></script>
+<script src="js/stockage.js"></script>
+<script src="js/tickets.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/exports.js"></script>
+<script src="js/rapports-pdf.js"></script>
+<script src="js/import-intelligent.js"></script>
+<script src="js/main.js"></script>
+
+
+<script src="js/ameliorations.js"></script>
+<script src="js/carte.js"></script>
+<script src="js/fond-carte.js"></script>
+<script src="js/rapport-hebdo.js"></script>
+<!-- ══════════════════ FIN QUICK WINS ADDON v1.1 ══════════════════ -->
+
+</body>
+</html>

@@ -1,0 +1,59 @@
+/* ── KPI deltas ───────────────────────────────────────────── */
+.kpi-delta{font-size:11px;margin-top:3px;font-weight:600;letter-spacing:.02em}
+.kpi-delta.good{color:var(--green)}
+.kpi-delta.bad{color:var(--red)}
+.kpi-delta.flat{color:var(--muted)}
+
+/* ── Thème sombre ─────────────────────────────────────────── */
+[data-theme="dark"]{
+  --bg:#0f1419; --card:#1a1f26; --text:#e8ecef; --muted:#8a96a3;
+  --border:#2a3038; --navy:#c2000d; --navy-2:#a8000b;
+}
+[data-theme="dark"] body{background:var(--bg);color:var(--text)}
+[data-theme="dark"] .card,[data-theme="dark"] .kpi{background:var(--card);border-color:var(--border)}
+[data-theme="dark"] .topbar{background:rgba(26,31,38,.94)}
+[data-theme="dark"] .filterbar{background:var(--card);border-color:var(--border)}
+[data-theme="dark"] table.data{background:var(--card)}
+[data-theme="dark"] table.data th{background:#1f252c;color:#ff6b6b;border-bottom-color:#3a4550}
+[data-theme="dark"] table.data td{border-bottom-color:var(--border)}
+[data-theme="dark"] table.data tbody tr:hover{background:#20262e}
+[data-theme="dark"] .modal{background:var(--card)}
+[data-theme="dark"] .modal-head{background:#1f252c}
+[data-theme="dark"] .modal-body{background:var(--card)}
+[data-theme="dark"] .map-row{background:var(--card)}
+[data-theme="dark"] .dropzone{background:#1a1f26;border-color:#3a4550}
+[data-theme="dark"] .stat-pill{background:var(--card);border-color:var(--border)}
+[data-theme="dark"] .btn.ghost{background:var(--card);border-color:var(--border)}
+[data-theme="dark"] .fgroup select,[data-theme="dark"] .fgroup input{background:var(--card);color:var(--text);border-color:var(--border)}
+[data-theme="dark"] .cols-item{background:var(--card);border-color:var(--border)}
+[data-theme="dark"] .cfg-info{background:#1a1f26}
+[data-theme="dark"] .text-block{background:#1a1f26;color:#d0d6dc}
+[data-theme="dark"] .empty{background:var(--card);border-color:var(--border)}
+[data-theme="dark"] .login-wrap{background:linear-gradient(135deg,#0f1419 0%,#2a0a0a 100%)}
+[data-theme="dark"] .login-card{background:#1a1f26;border-color:var(--border)}
+[data-theme="dark"] .login-card input{background:#0f1419;color:var(--text);border-color:var(--border)}
+[data-theme="dark"] .chip{background:#2a0a0a;border-color:#3a1515;color:#ff6b6b}
+[data-theme="dark"] .page-head h1,[data-theme="dark"] .topbar-title{color:#ff6b6b}
+[data-theme="dark"] .ia-block{background:var(--card);border-color:var(--border)}
+[data-theme="dark"] .kw{background:#2a0a0a;border-color:#3a1515;color:#ff6b6b}
+[data-theme="dark"] .sidebar{background:linear-gradient(180deg,#7a000a 0%,#5a0007 100%)}
+
+/* ── Mode impression ──────────────────────────────────────── */
+@media print{
+  .sidebar,.topbar,.filterbar,.page-actions,#menuBtn,.backdrop,#toast,.modal-bg,
+  .x-btn,#dataChip,#qwSearch,#qwThemeBtn,#qwPresetSelect,
+  #qwSavePreset,#qwDeletePreset,.btn,button{display:none !important}
+  .main{margin-left:0 !important}
+  .content{padding:0 !important}
+  .card,.kpi{box-shadow:none !important;border:1px solid #ccc !important;page-break-inside:avoid}
+  .grid-2,.grid-3{display:block !important}
+  .chart-wrap{height:280px !important}
+  .page{display:block !important}
+  .page.active{display:block !important}
+  body{background:#fff !important;color:#000 !important;font-size:11px}
+  a{color:#000;text-decoration:none}
+  table.data th{background:#eee !important;color:#000 !important}
+  table.data{font-size:10px}
+  .table-wrap{max-height:none !important;overflow:visible !important}
+  .kpi-delta{display:none !important}
+}
